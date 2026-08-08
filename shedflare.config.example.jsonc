@@ -1,0 +1,8 @@
+{
+  "appUrl": "https://anki.example.com",
+  "ownerEmail": "you@example.com",
+  "auth": {
+    "mode": "external",
+    "issuerUrl": "https://auth.example.com",
+  },
+}

@@ -1,0 +1,22 @@
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+  workerd: true
+
+catalog:
+  "@types/node": ^24.12.2
+  "@typescript/native-preview": beta
+  alchemy: 2.0.0-beta.59
+  drizzle-kit: 1.0.0-rc.4
+  drizzle-orm: 1.0.0-rc.4
+  effect: 4.0.0-beta.92
+  jsonc-parser: ^3.3.1
+  vite: npm:@voidzero-dev/vite-plus-core@0.1.24
+  vite-plus: ^0.1.24
+  wrangler: ^4.83.0
+
+minimumReleaseAge: 0
+overrides:
+  drizzle-kit: "catalog:"
+  drizzle-orm: "catalog:"
+  vite: "catalog:"

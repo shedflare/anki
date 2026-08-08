@@ -1,7 +1,7 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 import solid from "vite-plugin-solid";
-import { buildInfoDefines } from "../../infra/vite-build-info";
+import { buildInfoDefines } from "./build/vite-build-info.ts";
 
 export default defineConfig({
   define: buildInfoDefines(import.meta.url),
@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "deploy/**/*.test.ts"],
   },
   staged: {
     "*": "vp check --fix",
