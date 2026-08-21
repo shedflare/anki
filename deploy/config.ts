@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parse } from "jsonc-parser";
+import { parse as parseJsonc } from "jsonc-parser";
 import { stageSubdomain } from "@shedflare/alchemy";
+import { object, optional, parse, string } from "valibot";
 
 type ExternalAuthConfig = {
   readonly mode: "external";
@@ -15,13 +16,19 @@ export type DeployConfig = {
 };
 
 type ConfigFile = {
-  readonly appUrl?: unknown;
-  readonly ownerEmail?: unknown;
-  readonly auth?: unknown;
+  readonly appUrl?: string;
+  readonly ownerEmail?: string;
+  readonly auth?: { readonly mode?: string; readonly issuerUrl?: string };
 };
 
-function requiredString(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.trim() === "") {
+const ConfigFileSchema = object({
+  appUrl: optional(string()),
+  ownerEmail: optional(string()),
+  auth: optional(object({ mode: optional(string()), issuerUrl: optional(string()) })),
+});
+
+function requiredString(value: string | undefined, field: string): string {
+  if (value === undefined || value.trim() === "") {
     throw new Error(`CONFIG_INVALID: ${field} must be a non-empty string`);
   }
   return value.trim();
@@ -47,22 +54,18 @@ function stageUrl(configuredUrl: string, stage: string): string {
 function loadConfigFile(): ConfigFile {
   const path = resolve("shedflare.config.jsonc");
   if (!existsSync(path)) return {};
-  const parsed = parse(readFileSync(path, "utf8"), undefined, {
-    allowTrailingComma: true,
-    disallowComments: false,
-  });
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new Error("CONFIG_INVALID: shedflare.config.jsonc must contain an object");
-  }
-  return parsed as ConfigFile;
+  return parse(
+    ConfigFileSchema,
+    parseJsonc(readFileSync(path, "utf8"), undefined, {
+      allowTrailingComma: true,
+      disallowComments: false,
+    }),
+  ) satisfies ConfigFile;
 }
 
 export function loadDeployConfig(stage: string): DeployConfig {
   const file = loadConfigFile();
-  const auth =
-    typeof file.auth === "object" && file.auth !== null && !Array.isArray(file.auth)
-      ? (file.auth as Record<string, unknown>)
-      : {};
+  const auth = file.auth ?? {};
   const configuredUrl = validHttpsUrl(
     requiredString(process.env.SHEDFLARE_APP_URL ?? file.appUrl, "appUrl"),
     "appUrl",

@@ -2,10 +2,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { object, optional, parse, string } from "valibot";
 
-type PackageJson = {
-  readonly version?: string;
-};
+const PackageJsonSchema = object({ version: optional(string()) });
 
 function gitOutput(appDirectory: string, args: readonly string[], fallback: string): string {
   try {
@@ -19,11 +18,12 @@ function gitOutput(appDirectory: string, args: readonly string[], fallback: stri
   }
 }
 
-export function buildInfoDefines(metaUrl: string): Record<string, string> {
+export function buildInfoDefines(metaUrl: string) {
   const appDirectory = dirname(fileURLToPath(metaUrl));
-  const packageJson = JSON.parse(
-    readFileSync(join(appDirectory, "package.json"), "utf8"),
-  ) as PackageJson;
+  const packageJson = parse(
+    PackageJsonSchema,
+    JSON.parse(readFileSync(join(appDirectory, "package.json"), "utf8")),
+  );
   const shortCommit = gitOutput(appDirectory, ["rev-parse", "--short", "HEAD"], "dev");
   const dirty = gitOutput(appDirectory, ["status", "--short"], "").length > 0;
   const commit = `${shortCommit}${dirty ? "-dirty" : ""}`;
